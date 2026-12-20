@@ -51,11 +51,7 @@ export default function BooksPage() {
       type: selectedType,
       author: selectedAuthor,
       sort: selectedSort as
-        | 'newest'
-        | 'title_asc'
-        | 'title_desc'
-        | 'author_asc'
-        | 'author_desc',
+        'newest' | 'title_asc' | 'title_desc' | 'author_asc' | 'author_desc',
       limit: 24,
     });
 
