@@ -1,0 +1,38 @@
+name: Auto-merge Dependabot
+
+# Merges Dependabot's weekly minor/patch PR once CI passes. Major upgrades and
+# security PRs are left for review. This never checks out or runs PR code.
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
+      contains(github.event.workflow_run.head_branch, '/dependencies-')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Merge if every commit is Dependabot's
+        run: |
+          pr=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then echo "No open PR for $BRANCH"; exit 0; fi
+          ok=$(gh api "repos/$GH_REPO/pulls/$pr/commits" --jq 'all(.[]; .author.login == "dependabot[bot]" and .commit.verification.verified)')
+          if [ "$ok" != "true" ]; then echo "PR has commits from someone else"; exit 0; fi
+          gh pr merge "$pr" --squash --match-head-commit "$SHA"
+          # Merges made with this token don't start other workflows.
+          gh workflow run pages.yml --ref main
