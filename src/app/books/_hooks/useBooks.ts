@@ -7,11 +7,7 @@ import { getApiUrl } from '@/consts/api';
 import { BookRecord } from '../types';
 
 type BooksSort =
-  | 'newest'
-  | 'title_asc'
-  | 'title_desc'
-  | 'author_asc'
-  | 'author_desc';
+  'newest' | 'title_asc' | 'title_desc' | 'author_asc' | 'author_desc';
 
 type UseBooksParams = {
   q?: string;
